@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<settings version="1"><section id="script.bloodstream"><category id="watch" label="32000"><group id="1">
+<setting id="quality" type="integer" label="32010" help=""><level>0</level><default>3</default><constraints><options><option label="32015">2</option><option label="32016">3</option><option label="32017">4</option></options></constraints><control type="spinner" format="string"/></setting>
+<setting id="portuguese" type="boolean" label="32011" help=""><level>0</level><default>false</default><control type="toggle"/></setting>
+<setting id="subtitles" type="boolean" label="32012" help=""><level>0</level><default>true</default><control type="toggle"/></setting>
+<setting id="goes_on" type="boolean" label="32013" help=""><level>0</level><default>true</default><control type="toggle"/></setting>
+<setting id="at_start" type="boolean" label="32014" help=""><level>0</level><default>true</default><control type="toggle"/></setting></group></category><category id="from" label="32001"><group id="1">
+<setting id="addon1" type="string" label="32020" help="32023"><level>0</level><default></default><constraints><allowempty>true</allowempty></constraints><control type="edit" format="string"><heading>32020</heading></control></setting>
+<setting id="addon2" type="string" label="32021" help="32023"><level>0</level><default></default><constraints><allowempty>true</allowempty></constraints><control type="edit" format="string"><heading>32021</heading></control></setting>
+<setting id="addon3" type="string" label="32022" help="32023"><level>0</level><default></default><constraints><allowempty>true</allowempty></constraints><control type="edit" format="string"><heading>32022</heading></control></setting></group></category><category id="room" label="32002"><group id="1">
+<setting id="folder" type="path" label="32030" help=""><level>0</level><default></default><constraints><writable>true</writable><allowempty>true</allowempty></constraints><control type="button" format="path"><heading>32030</heading></control></setting>
+<setting id="room" type="integer" label="32031" help="32033"><level>0</level><default>8</default><constraints><minimum>2</minimum><step>1</step><maximum>200</maximum></constraints><control type="slider" format="integer"><popup>false</popup></control></setting>
+<setting id="upload_kb" type="integer" label="32032" help=""><level>0</level><default>250</default><constraints><minimum>0</minimum><step>50</step><maximum>5000</maximum></constraints><control type="slider" format="integer"><popup>false</popup></control></setting></group></category></section></settings>

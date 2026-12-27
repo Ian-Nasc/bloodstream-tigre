@@ -1,0 +1,21 @@
+#!/bin/sh
+# Builds the engine for the Tigre 2, on arm64 Linux with Blood installed (docs: https://github.com/erik-kroon/bloodstream).
+#
+#   engine/build [COMMIT]
+#
+# Two things differ from the engine that Bloodstream ships:
+#   - BLOOD_CPU: the chip is a Cortex-A53, and Blood's default for arm64 uses instructions that it does not have.
+#   - no libcurl: LibreELEC's has other symbols than Debian's, and it is only used to cast to a television.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+commit=${1:-91072fec4ae917300b6df53671e137d4a7c64d7d}
+src=${TMPDIR:-/tmp}/bloodtorrent
+[ -d "$src/.git" ] || git clone -q https://github.com/erik-kroon/bloodtorrent "$src"
+cd "$src"
+git fetch -q && git checkout -q -f "$commit"
+cp "$here/cast_none.c" .
+sed -i 's|linux: Link { c_sources: \["cast_linux.c"\], c_flags: \["-D_GNU_SOURCE"\], libs: \["curl"\] }|linux: Link { c_sources: ["cast_none.c"], c_flags: ["-D_GNU_SOURCE"] }|' package.blood
+grep -q cast_none.c package.blood || { echo "package.blood changed upstream: look at how linux is linked" >&2; exit 1; }
+BLOOD_CPU=cortex-a53 blood build torr.main -o "$here/bt"
+if ldd "$here/bt" | grep -q curl; then echo "it still wants libcurl" >&2; exit 1; fi
+ls -l "$here/bt"

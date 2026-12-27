@@ -1,0 +1,82 @@
+# The add-on speaks Portuguese only, as its windows do. Kodi reads this file for whatever language it is set to.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_gb\n"
+
+msgctxt "#32000"
+msgid "Assistir"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Fontes"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Armazenamento"
+msgstr ""
+
+msgctxt "#32010"
+msgid "Qualidade preferida"
+msgstr ""
+
+msgctxt "#32011"
+msgid "Preferir áudio em português"
+msgstr ""
+
+msgctxt "#32012"
+msgid "Ligar legendas em português"
+msgstr ""
+
+msgctxt "#32013"
+msgid "Tocar o próximo episódio sozinho"
+msgstr ""
+
+msgctxt "#32014"
+msgid "Abrir o Bloodstream ao ligar o aparelho"
+msgstr ""
+
+msgctxt "#32015"
+msgid "720p"
+msgstr ""
+
+msgctxt "#32016"
+msgid "1080p"
+msgstr ""
+
+msgctxt "#32017"
+msgid "4K"
+msgstr ""
+
+msgctxt "#32020"
+msgid "Endereço do add-on 1"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Endereço do add-on 2"
+msgstr ""
+
+msgctxt "#32022"
+msgid "Endereço do add-on 3"
+msgstr ""
+
+msgctxt "#32023"
+msgid "Cole o endereço de um add-on do Stremio (https). Domínio público já vem incluído."
+msgstr ""
+
+msgctxt "#32030"
+msgid "Pasta dos filmes (vazio = no próprio cartão)"
+msgstr ""
+
+msgctxt "#32031"
+msgid "Espaço máximo em GB"
+msgstr ""
+
+msgctxt "#32032"
+msgid "Limite de envio em KB/s (0 = sem limite)"
+msgstr ""
+
+msgctxt "#32033"
+msgid "Os filmes vistos há mais tempo saem para dar lugar aos novos."
+msgstr ""
+

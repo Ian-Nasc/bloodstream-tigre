@@ -1,0 +1,31 @@
+#!/bin/sh
+# Makes an image for a microSD card out of LibreELEC's own, on macOS. It writes a file, and touches no disk.
+#
+#   scripts/card [DTB]        default: meson-gxl-s905x-p212.dtb, for the S905X
+set -eu
+cd "$(dirname "$0")/.."
+dtb=${1:-meson-gxl-s905x-p212.dtb}
+name=LibreELEC-Amlogic.aarch64-12.95.1-box.img
+sum=239a16f179dcb51bfec7c02db1cb4a3633047a14e3b38f248b58944e76a233bb
+scripts/pack >/dev/null
+cd dist
+[ -f $name.gz ] || curl -fL --proto '=https' -o $name.gz "https://releases.libreelec.tv/$name.gz"
+echo "$sum  $name.gz" | shasum -a 256 -c - || { rm -f $name.gz; exit 1; }
+out=bloodstream-tigre.img
+gunzip -c $name.gz >$out
+at=$(mktemp -d)
+disk=$(hdiutil attach -nomount -imagekey diskimage-class=CRawDiskImage $out | awk '/FAT/ {print $1}')
+trap 'umount "$at" 2>/dev/null || true; hdiutil detach "${disk%s1}" >/dev/null 2>&1 || true' EXIT
+mount -t msdos "$disk" "$at"
+[ -f "$at/amlogic/$dtb" ] || { echo "no such dtb. There is:" >&2; ls "$at/amlogic" >&2; exit 1; }
+sed "s/@@DTB_NAME@@/$dtb/" "$at/uEnv.ini" >uEnv.new && cat uEnv.new >"$at/uEnv.ini" && rm uEnv.new
+mkdir -p "$at/bloodstream"
+cp addon.tgz version ../card/autostart.sh ../card/first.py "$at/bloodstream/"
+cp ../card/mount-storage.sh "$at/mount-storage.sh"
+rm -rf "$at"/._* "$at"/bloodstream/._* "$at"/.fseventsd "$at"/.Spotlight-V100
+cat "$at/uEnv.ini"
+sync
+umount "$at"
+hdiutil detach "${disk%s1}" >/dev/null
+trap - EXIT
+ls -lh "$PWD/$out"

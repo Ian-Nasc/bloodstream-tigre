@@ -1,0 +1,16 @@
+#!/bin/sh
+# Packs the add-on for Kodi: dist/script.bloodstream-VERSION.zip, and the same as a .tgz for the card.
+set -eu
+cd "$(dirname "$0")/.."
+python3 tests/test_lib.py -q
+python3 scripts/windows.py
+version=$(sed -n 's/^<addon .* version="\([^"]*\)".*/\1/p' addon/script.bloodstream/addon.xml)
+mkdir -p dist addon/script.bloodstream/resources/bin
+cp engine/bt addon/script.bloodstream/resources/bin/bt
+chmod 755 addon/script.bloodstream/resources/bin/bt
+find addon -name __pycache__ -prune -exec rm -rf {} +
+rm -f "dist/script.bloodstream-$version.zip"
+(cd addon && zip -qrX "../dist/script.bloodstream-$version.zip" script.bloodstream -x '*.DS_Store')
+COPYFILE_DISABLE=1 tar --no-xattrs --uid 0 --gid 0 --uname root --gname root --exclude .DS_Store -czf dist/addon.tgz -C addon script.bloodstream
+echo "$version" >dist/version
+ls -l dist

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="script.bloodstream" name="Bloodstream" version="0.1.0" provider-name="local">
+    <requires>
+        <import addon="xbmc.python" version="3.0.1"/>
+    </requires>
+    <extension point="xbmc.python.script" library="default.py">
+        <provides>video</provides>
+    </extension>
+    <extension point="xbmc.service" library="service.py"/>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="pt_br">Filmes e séries com o motor do Bloodstream, feito para o controle remoto</summary>
+        <summary lang="en_gb">Films and shows with Bloodstream's engine, made for a remote control</summary>
+        <description lang="pt_br">Ache um filme, aperte Assistir e veja enquanto ele chega. Usa o BloodTorrent, o motor do Bloodstream, e add-ons do protocolo do Stremio.</description>
+        <description lang="en_gb">Find a film, press play, and watch it while it comes in. It uses BloodTorrent, the engine of Bloodstream, and add-ons that speak Stremio's protocol.</description>
+        <platform>linux</platform>
+        <license>MIT</license>
+        <source>https://github.com/erik-kroon/bloodstream</source>
+        <assets>
+            <icon>resources/icon.png</icon>
+        </assets>
+    </extension>
+</addon>
