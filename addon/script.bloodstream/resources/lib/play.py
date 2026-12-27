@@ -10,7 +10,7 @@ import xbmcgui
 import settings
 import stremio
 from ask import ask
-from engine import Away, film_of, to_drop
+from engine import Away, film_of, is_enough, needs, to_drop
 from library import after
 from release import order
 
@@ -20,6 +20,10 @@ TONGUES = {"pob": "Brasil", "por": "Portugal"}
 
 class Stop(Exception):
     """It cannot go on, and why, as a person reads it. No words when they stopped it themselves."""
+
+
+class TooBig(Exception):
+    """It takes more room than there is for films."""
 
 
 class Wait(xbmcgui.WindowXMLDialog):
@@ -125,39 +129,71 @@ def one(desk, wait, meta, kind, season, episode, videos, choose, again):
     if desk.settings.subtitles:
         words = threading.Thread(target=lambda: subs.extend(fetch_subtitles(desk, kind, id)), daemon=True)
         words.start()
+    big = False
     for n, s in enumerate(ranked):
         if n:
             wait.say("Essa versão não veio. Tentando outra…", where, 0.1)
-        ready = open_source(desk, wait, s, season, episode, room, where)
-        if ready:
-            words.join(4)
-            return watch(desk, wait, meta, kind, id, season, episode, videos, s, ready, list(subs), again)
+        try:
+            ready = open_source(desk, wait, s, season, episode, room, where)
+            if ready:
+                words.join(4)
+                return watch(desk, wait, meta, kind, id, season, episode, videos, s, ready, list(subs), again, room)
+        except TooBig:
+            big = True
+        finally:
+            # However it ends, also when they go back while it is still looking.
+            quiet(desk, s)
+    if big:
+        raise Stop("Não cabe no espaço reservado. Aumente em Ajustes, Armazenamento, ou escolha uma versão menor.")
     raise Stop("Ninguém está enviando este título agora. Tente mais tarde, ou outra versão.")
 
 
-def open_source(desk, wait, s, season, episode, room, where):
-    """The address to play from and its kind, or nothing when it does not come."""
-    if s.url:
-        return s.url, ""
+def meet(desk, wait, s, where):
+    """The torrent with the names of its files, or nothing when nobody tells them."""
     engine = desk.engine
-    for hash in to_drop(engine.torrents(), desk.library.all["used"], max(0, room - s.bytes), s.hash):
-        engine.drop(hash)
-    desk.library.use(s.hash)
-    wait.say("Conectando…", where, 0.15)
-    torrent = beside(wait, lambda: engine.add(s))
+
+    def add():
+        torrent = engine.add(s)
+        # They went back while this was on its way, and nobody else will stop it.
+        if wait.gone:
+            quiet(desk, s)
+        return torrent
+
+    torrent = beside(wait, add)
     end = time.time() + 45
     while not torrent.get("files"):
         if time.time() > end or torrent.get("state") == "error":
-            engine.drop(s.hash)
             return None
         people = (torrent.get("peers") or {}).get("live") or 0
         wait.say("Conectando…" if not people else "Conectado. Lendo o que há dentro…", where)
         beside(wait, lambda: time.sleep(0.6))
         torrent = beside(wait, lambda: engine.torrent(s.hash))
-    file = film_of(torrent, s.file, None if season is None else (season, episode))
-    if not file:
+    return torrent
+
+
+def open_source(desk, wait, s, season, episode, room, where):
+    """The address to play from, its kind and its place in the torrent, or nothing when it does not come."""
+    if s.url:
+        return s.url, "", None
+    engine = desk.engine
+    desk.library.use(s.hash)
+    wait.say("Conectando…", where, 0.15)
+    for again in (False, True):
+        torrent = meet(desk, wait, s, where)
+        file = film_of(torrent, s.file, None if season is None else (season, episode)) if torrent else None
+        if not file:
+            engine.drop(s.hash)
+            return None
+        # The size that the torrent itself tells. What an add-on said of it is only a promise.
+        if not 0 < (file.get("size") or 0) <= room:
+            engine.drop(s.hash)
+            raise TooBig()
+        if needs(torrent, file) <= room or again:
+            break
+        # Older episodes of the same season fill the room.
         engine.drop(s.hash)
-        return None
+    for hash in to_drop(engine.torrents(), desk.library.all["used"], room - needs(torrent, file), s.hash):
+        engine.drop(hash)
     url = engine.address(s.hash, file["index"])
     began = time.time()
 
@@ -167,9 +203,8 @@ def open_source(desk, wait, s, season, episode, room, where):
         wait.say("Começando…" if waited < 15 else "Demorando mais que o normal. Ainda tentando…", where, 0.3 + 0.65 * waited / (waited + 8))
 
     if not beside(wait, lambda: engine.warm(url), tick):
-        engine.pause(s.hash)
         return None
-    return url, str(file.get("mime") or "")
+    return url, str(file.get("mime") or ""), file["index"]
 
 
 def fetch_subtitles(desk, kind, id):
@@ -195,8 +230,8 @@ def fetch_subtitles(desk, kind, id):
     return out
 
 
-def watch(desk, wait, meta, kind, id, season, episode, videos, s, ready, subs, again):
-    url, mime = ready
+def watch(desk, wait, meta, kind, id, season, episode, videos, s, ready, subs, again, room):
+    url, mime, index = ready
     item = xbmcgui.ListItem(str(meta.get("name") or ""), path=url)
     tag = item.getVideoInfoTag()
     tag.setTitle(str(meta.get("name") or ""))
@@ -230,9 +265,7 @@ def watch(desk, wait, meta, kind, id, season, episode, videos, s, ready, subs, a
         if here.waitForAbort(0.2) or wait.gone or time.time() > end:
             player.stop()
             if wait.gone:
-                quiet(desk, s)
                 raise Stop("")
-            quiet(desk, s)
             raise Stop("Este aparelho não conseguiu abrir essa versão. Tente outra em Escolher versão.")
     wait.close()
     pick_subtitles(player, desk.settings.subtitles)
@@ -242,6 +275,7 @@ def watch(desk, wait, meta, kind, id, season, episode, videos, s, ready, subs, a
             break
         xbmc.executebuiltin("ActivateWindow(fullscreenvideo)")
     at, length, saved, away = begin, 0.0, time.time(), 0
+    fetching, asked, left = index is not None, 0.0, False
     while player.isPlayingVideo():
         try:
             if player.getPlayingFile() != url:
@@ -252,16 +286,25 @@ def watch(desk, wait, meta, kind, id, season, episode, videos, s, ready, subs, a
         if time.time() - saved > 15 and length > 0:
             saved = time.time()
             desk.library.mark(said, at, length)
+        if fetching and time.time() - asked > 3:
+            asked = time.time()
+            try:
+                if is_enough(desk.engine.ask("GET", "/torrents/%s" % s.hash, timeout=2), index, room):
+                    fetching = False
+                    quiet(desk, s)
+            except Away:
+                pass
         # Back on the remote leaves the picture and lets Kodi play on behind it. Here it means that they are done.
         away = 0 if whole() else away + 1
         if away > 3:
+            left = True
             player.stop()
         if here.waitForAbort(0.5):
             break
     if length > 0:
         desk.library.mark(said, at, length)
-    quiet(desk, s)
-    return length > 0 and at > length - 20
+    # Whoever goes back during the credits wants out, and not the next episode.
+    return not left and length > 0 and at > length - 20
 
 
 def whole():

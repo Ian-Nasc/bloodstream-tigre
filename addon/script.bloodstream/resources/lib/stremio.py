@@ -106,7 +106,7 @@ class Addons:
         path = "catalog/%s/%s" % (kind, name)
         if extra:
             path += "/" + "&".join("%s=%s" % (k, urllib.parse.quote(str(v), safe="")) for k, v in extra.items())
-        return [m for m in self.ask(base, path).get("metas") or [] if isinstance(m, dict) and is_title(m.get("id")) and m.get("name")]
+        return [clean(m) for m in self.ask(base, path).get("metas") or [] if isinstance(m, dict) and is_title(m.get("id")) and m.get("name")]
 
     def search(self, words):
         found = []
@@ -123,7 +123,7 @@ class Addons:
         meta = self.ask(CINEMETA, "meta/%s/%s" % (kind, id)).get("meta")
         if not isinstance(meta, dict) or not meta.get("name"):
             raise Trouble("nothing known")
-        return meta
+        return clean(meta)
 
     def sources(self, kind, id):
         """Everything that every add-on knows, asked at once. `Trouble` only when none of them answered."""
@@ -158,6 +158,16 @@ class Addons:
         for tongue in tongues:
             out += [(tongue, s["url"]) for s in good if s.get("lang") == tongue][:most]
         return out
+
+
+def clean(meta):
+    """What an add-on says of a title, made fit for the screen. Kodi opens whatever stands where a picture should be, also files of
+    the box and addresses in the home network, so only https gets there. And it reads square brackets as orders."""
+    out = dict(meta, name=str(meta["name"]).replace("[", "(").replace("]", ")")[:200])
+    for picture in ("poster", "background", "logo"):
+        if not str(meta.get(picture) or "").startswith("https://"):
+            out[picture] = ""
+    return out
 
 
 def is_title(id):

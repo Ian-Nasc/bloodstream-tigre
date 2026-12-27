@@ -51,7 +51,8 @@ class Files(unittest.TestCase):
         self.assertIsNone(f(self.T, episode=(1, 2))); self.assertIsNone(f({"files": []}))
     def test_makes_room(self):
         t = [{"info_hash": h, "downloaded_bytes": 5} for h in "abc"]
-        self.assertEqual(engine.to_drop(t, {"a": 3, "b": 1, "c": 2}, 10, "a"), ["b"])
+        self.assertEqual(engine.to_drop(t, {"a": 3, "b": 1, "c": 2}, 5, "a"), ["b"])
+        self.assertEqual(engine.to_drop(t, {}, 10, "a"), [])
         self.assertEqual(engine.to_drop(t, {}, 0, "a"), ["b", "c"]); self.assertEqual(engine.to_drop(t, {}, 99, None), [])
 
 class Watched(unittest.TestCase):
@@ -94,6 +95,32 @@ class FullCard(unittest.TestCase):
             lib = library.Library(d + "/x/library.json")
             lib.mark({"id": "tt1", "title": "tt1"}, 100, 1000)
             self.assertEqual(lib.place("tt1"), 100)
+
+
+class Room(unittest.TestCase):
+    """The engine fetches whole torrents, and a season is one."""
+    def season(self, *here):
+        return {"downloaded_bytes": sum(here), "files": [{"index": i, "size": 100, "downloaded_bytes": n} for i, n in enumerate(here)]}
+
+    def test_stops_after_the_episode(self):
+        self.assertFalse(engine.is_enough(self.season(0, 60, 0), 1, 1000))
+        self.assertTrue(engine.is_enough(self.season(0, 100, 5), 1, 1000))
+
+    def test_stops_at_the_limit(self):
+        self.assertTrue(engine.is_enough(self.season(0, 60, 100), 1, 150))
+        self.assertTrue(engine.is_enough({"downloaded_bytes": 150}, 1, 150))
+        self.assertFalse(engine.is_enough({}, 1, 150))
+
+    def test_older_episodes_count(self):
+        t = self.season(100, 60, 0)
+        self.assertEqual(engine.needs(t, t["files"][1]), 200)
+
+
+class Pictures(unittest.TestCase):
+    def test_only_https(self):
+        m = stremio.clean({"id": "tt1", "name": "A [B]x[/B]", "poster": "http://192.168.0.1/", "logo": "/etc/passwd", "background": "https://a/b", "year": 1})
+        self.assertEqual((m["name"], m["poster"], m["logo"], m["background"], m["year"]), ("A (B)x(/B)", "", "", "https://a/b", 1))
+        self.assertEqual(stremio.clean({"name": 7, "poster": ["x"]})["poster"], "")
 
 
 class VersionNames(unittest.TestCase):

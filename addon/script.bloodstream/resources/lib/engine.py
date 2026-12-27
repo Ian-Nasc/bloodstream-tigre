@@ -151,11 +151,23 @@ def film_of(torrent, wanted=None, episode=None):
     return max(videos, key=lambda f: f.get("size") or 0, default=None)
 
 
+def needs(torrent, file):
+    """The bytes this torrent takes once `file` is whole: that, and what is here of its other files."""
+    return (torrent.get("downloaded_bytes") or 0) - (file.get("downloaded_bytes") or 0) + (file.get("size") or 0)
+
+
+def is_enough(torrent, index, room):
+    """Whether to fetch no more. The engine knows no choice of files: after the episode it would go on with the whole season."""
+    file = next((f for f in torrent.get("files") or [] if f.get("index") == index), {})
+    size = file.get("size") or 0
+    return 0 < size <= (file.get("downloaded_bytes") or 0) or (torrent.get("downloaded_bytes") or 0) >= room
+
+
 def to_drop(torrents, used, room, keep):
-    """Whose files have to go so that all that stays fits into `room` bytes: those that nobody watched for longest, never `keep`."""
-    size = {t["info_hash"]: t.get("downloaded_bytes") or 0 for t in torrents}
+    """Whose files have to go so that what stays beside `keep` fits into `room` bytes: those that nobody watched for longest."""
+    size = {t["info_hash"]: t.get("downloaded_bytes") or 0 for t in torrents if t["info_hash"] != keep}
     total, out = sum(size.values()), []
-    for hash in sorted((h for h in size if h != keep), key=lambda h: used.get(h, 0)):
+    for hash in sorted(size, key=lambda h: used.get(h, 0)):
         if total <= room:
             break
         out.append(hash)
