@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "lib"))
 
 import xbmc  # noqa: E402
+import xbmcgui  # noqa: E402
 
 import engine  # noqa: E402
 import settings  # noqa: E402
@@ -30,8 +31,11 @@ def main():
             xbmc.log("bloodstream: the engine does not start: %s" % why, xbmc.LOGERROR)
 
     start()
-    if now.at_start:
+    # Kodi also starts this anew after an update, and then somebody may be doing something else.
+    kodi = xbmcgui.Window(10000)
+    if now.at_start and not kodi.getProperty("bloodstream.started"):
         xbmc.executebuiltin("RunScript(%s)" % settings.ID)
+    kodi.setProperty("bloodstream.started", "1")
     while not watch.waitForAbort(2):
         if watch.changed:
             watch.changed = False

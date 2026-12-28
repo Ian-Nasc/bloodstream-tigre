@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="repository.bloodstream-tigre" name="Bloodstream (atualizações)" version="1.0.0" provider-name="Ian-Nasc">
+    <extension point="xbmc.addon.repository" name="Bloodstream (atualizações)">
+        <dir>
+            <info compressed="false">https://raw.githubusercontent.com/Ian-Nasc/bloodstream-tigre/main/repo/addons.xml</info>
+            <checksum verify="sha256">https://raw.githubusercontent.com/Ian-Nasc/bloodstream-tigre/main/repo/addons.xml.sha256</checksum>
+            <datadir zip="true">https://raw.githubusercontent.com/Ian-Nasc/bloodstream-tigre/main/repo</datadir>
+            <hashes>sha256</hashes>
+        </dir>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="pt_br">Traz as versões novas do Bloodstream para a caixa</summary>
+        <summary lang="en_gb">Brings new versions of Bloodstream to the box</summary>
+        <platform>all</platform>
+        <license>MIT</license>
+        <assets>
+            <icon>icon.png</icon>
+        </assets>
+    </extension>
+</addon>

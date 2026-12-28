@@ -45,7 +45,8 @@ def main():
         time.sleep(2)
     for name, value in (("lookandfeel.skincolors", "maroon"), ("locale.timezonecountry", "Brazil"), ("locale.timezone", "America/Sao_Paulo")):
         kodi("Settings.SetSettingValue", setting=name, value=value)
-    if kodi("Addons.SetAddonEnabled", addonid="script.bloodstream", enabled=True) == "OK":
+    done = [kodi("Addons.SetAddonEnabled", addonid=one, enabled=True) for one in ("repository.bloodstream-tigre", "script.bloodstream")]
+    if done == ["OK", "OK"]:
         os.remove(__file__)
 
 

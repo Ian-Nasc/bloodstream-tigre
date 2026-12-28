@@ -1,0 +1,33 @@
+#!/bin/sh
+# Puts the version in addon.xml where the boxes look for it: repo/. They fetch it within a day of the push.
+#
+#   1. raise the version in addon/script.bloodstream/addon.xml
+#   2. scripts/release
+#   3. git add -A && git commit && git push
+set -eu
+cd "$(dirname "$0")/.."
+scripts/pack >/dev/null
+rm -rf repo
+python3 - <<'PY'
+import hashlib, pathlib, re, shutil, zipfile
+
+out, about = pathlib.Path("repo"), []
+for home in (pathlib.Path("addon/script.bloodstream"), pathlib.Path("repository/repository.bloodstream-tigre")):
+    xml = (home / "addon.xml").read_text(encoding="utf-8")
+    version = re.search(r'<addon [^>]*version="([^"]+)"', xml).group(1)
+    at = out / home.name
+    at.mkdir(parents=True)
+    made = at / ("%s-%s.zip" % (home.name, version))
+    with zipfile.ZipFile(made, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(p for p in home.rglob("*") if p.is_file() and p.name != ".DS_Store" and "__pycache__" not in p.parts):
+            z.write(f, f.relative_to(home.parent))
+    made.with_name(made.name + ".sha256").write_text(hashlib.sha256(made.read_bytes()).hexdigest())
+    icon = next(home.rglob("icon.png"))
+    (at / icon.relative_to(home)).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(icon, at / icon.relative_to(home))
+    about.append(xml.split("?>", 1)[1].strip())
+    print(home.name, version)
+xml = '<?xml version="1.0" encoding="UTF-8"?>\n<addons>\n%s\n</addons>\n' % "\n".join(about)
+(out / "addons.xml").write_text(xml, encoding="utf-8")
+(out / "addons.xml.sha256").write_text(hashlib.sha256(xml.encode()).hexdigest())
+PY

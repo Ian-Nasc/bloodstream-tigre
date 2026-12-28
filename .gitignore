@@ -2,3 +2,6 @@ dist/
 __pycache__/
 .DS_Store
 addon/script.bloodstream/resources/bin/
+# Only for whoever works on this Mac
+CONTINUAR.md
+lab/

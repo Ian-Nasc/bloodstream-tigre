@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.bloodstream" name="Bloodstream" version="0.1.0" provider-name="local">
+<addon id="script.bloodstream" name="Bloodstream" version="0.1.1" provider-name="Ian-Nasc">
     <requires>
         <import addon="xbmc.python" version="3.0.1"/>
     </requires>
@@ -14,7 +14,7 @@
         <description lang="en_gb">Find a film, press play, and watch it while it comes in. It uses BloodTorrent, the engine of Bloodstream, and add-ons that speak Stremio's protocol.</description>
         <platform>linux</platform>
         <license>MIT</license>
-        <source>https://github.com/erik-kroon/bloodstream</source>
+        <source>https://github.com/Ian-Nasc/bloodstream-tigre</source>
         <assets>
             <icon>resources/icon.png</icon>
         </assets>

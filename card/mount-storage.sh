@@ -8,8 +8,10 @@ if [ ! -e /storage/.please_resize_me ] && [ -f /flash/bloodstream/addon.tgz ]; t
     mkdir -p /storage/.kodi/addons /storage/.config/bloodstream/new
     # What works stays until the new one is all there.
     if tar -xzf /flash/bloodstream/addon.tgz -C /storage/.config/bloodstream/new; then
-      rm -rf /storage/.kodi/addons/script.bloodstream
-      mv /storage/.config/bloodstream/new/script.bloodstream /storage/.kodi/addons/script.bloodstream
+      for one in script.bloodstream repository.bloodstream-tigre; do
+        rm -rf /storage/.kodi/addons/$one
+        mv /storage/.config/bloodstream/new/$one /storage/.kodi/addons/$one
+      done
       [ -f /storage/.config/bloodstream/version ] || cp /flash/bloodstream/first.py /storage/.config/bloodstream/first.py
       [ -f /storage/.config/autostart.sh ] || cp /flash/bloodstream/autostart.sh /storage/.config/autostart.sh
       cp /flash/bloodstream/version /storage/.config/bloodstream/version
