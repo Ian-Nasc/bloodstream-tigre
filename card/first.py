@@ -1,10 +1,16 @@
 """The first start: once LibreELEC's own questions (Wi-Fi, name) are answered, turns Bloodstream on. Then it removes itself."""
+import glob
 import json
 import os
+import re
 import socket
+import sqlite3
 import time
 
 WIZARD = "/storage/.kodi/userdata/addon_data/service.libreelec.settings/oe_settings.xml"
+
+DATABASES = "/storage/.kodi/userdata/Database/Addons*.db"
+UPDATES = "repository.bloodstream-tigre"
 
 
 def kodi(method, **params):
@@ -33,6 +39,14 @@ def wizard_done():
         return False
 
 
+def updates_itself():
+    """Kodi only updates an add-on whose repository it knows, and it does not for one that the card brought. It has no other way to be
+    told. It reads this when it starts, so it counts from the next time on."""
+    newest = max(glob.glob(DATABASES), key=lambda path: int(re.search(r"(\d+)\.db$", path).group(1)))
+    with sqlite3.connect(newest, timeout=20) as db:
+        return db.execute("UPDATE installed SET origin = ? WHERE addonID = 'script.bloodstream'", (UPDATES,)).rowcount == 1
+
+
 def main():
     while not wizard_done():
         time.sleep(2)
@@ -45,8 +59,8 @@ def main():
         time.sleep(2)
     for name, value in (("lookandfeel.skincolors", "maroon"), ("locale.timezonecountry", "Brazil"), ("locale.timezone", "America/Sao_Paulo")):
         kodi("Settings.SetSettingValue", setting=name, value=value)
-    done = [kodi("Addons.SetAddonEnabled", addonid=one, enabled=True) for one in ("repository.bloodstream-tigre", "script.bloodstream")]
-    if done == ["OK", "OK"]:
+    done = [kodi("Addons.SetAddonEnabled", addonid=one, enabled=True) for one in (UPDATES, "script.bloodstream")]
+    if done == ["OK", "OK"] and updates_itself():
         os.remove(__file__)
 
 
